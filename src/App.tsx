@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 type Move = { id:number; name:string; type:string; rarity:string; description:string; icon:string; color:string; duration:string }
 const moves:Move[] = [
@@ -11,16 +11,17 @@ const moves:Move[] = [
  {id:7,name:'Glisse Éclair',type:'Mouvements',rarity:'Rare',description:'Une glissade rapide avec un éclat lumineux.',icon:'💨',color:'ice',duration:'Aperçu 1,5 s'},
  {id:8,name:'Aura du Dragon',type:'Animations',rarity:'Légendaire',description:'Une aura mystique qui entoure le personnage.',icon:'✨',color:'fire',duration:'Aperçu 3,2 s'}
 ]
-const categories=['Tout','Légendaires','Poings','Mouvements','Emotes','Animations']
+const categories=['Tout','Favoris','Légendaires','Poings','Mouvements','Emotes','Animations']
 export default function App(){
  const [category,setCategory]=useState('Tout')
  const [search,setSearch]=useState('')
- const [favorites,setFavorites]=useState<number[]>([])
+ const [favorites,setFavorites]=useState<number[]>(()=>{try{return JSON.parse(localStorage.getItem('felicien-mod-z-favorites')||'[]')}catch{return []}})
+ useEffect(()=>{localStorage.setItem('felicien-mod-z-favorites',JSON.stringify(favorites))},[favorites])
  const [active,setActive]=useState<Move|null>(moves[0])
- const filtered=useMemo(()=>moves.filter(m=>(category==='Tout'||(category==='Légendaires'?m.rarity==='Légendaire':m.type===category))&&(m.name+' '+m.description).toLowerCase().includes(search.toLowerCase())),[category,search])
+ const filtered=useMemo(()=>moves.filter(m=>(category==='Tout'||(category==='Favoris'?favorites.includes(m.id):category==='Légendaires'?m.rarity==='Légendaire':m.type===category))&&(m.name+' '+m.description).toLowerCase().includes(search.toLowerCase())),[category,search,favorites])
  const toggle=(id:number)=>setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])
  return <div className="site">
-  <header className="header"><a className="logo" href="#"><span className="logo-mark">FM</span><span>FELICIEN <b>MOD Z</b><small>UNIVERS DES MOUVEMENTS & EFFETS</small></span></a><nav><a href="#catalogue">Catalogue</a><a href="#apropos">À propos</a></nav><button className="fav-top" onClick={()=>setCategory('Légendaires')}>★ Favoris {favorites.length}</button></header>
+  <header className="header"><a className="logo" href="#"><span className="logo-mark">FM</span><span>FELICIEN <b>MOD Z</b><small>UNIVERS DES MOUVEMENTS & EFFETS</small></span></a><nav><a href="#catalogue">Catalogue</a><a href="#apropos">À propos</a></nav><button className="fav-top" onClick={()=>{setCategory('Favoris');document.getElementById('catalogue')?.scrollIntoView({behavior:'smooth'})}}>★ Favoris {favorites.length}</button></header>
   <main>
    <section className="hero"><div className="hero-copy"><span className="kicker">COLLECTION GAMING • ÉDITION 2026</span><h1>Réveille ton<br/><em>style légendaire.</em></h1><p>Explore les mouvements, emotes et effets inspirés de l’univers gaming. Découvre chaque animation avec un aperçu visuel.</p><a className="cta" href="#catalogue">Explorer le catalogue <span>↗</span></a><div className="hero-meta"><span><b>08</b> animations présentées</span><span><b>04</b> catégories</span><span><b>100%</b> aperçu visuel</span></div></div><div className="hero-visual"><div className="halo"></div><div className="hero-symbol">🐉</div><span className="float f1">✦ MYTHIQUE</span><span className="float f2">DRAGON FIST</span></div></section>
    <section id="catalogue" className="catalogue"><div className="section-head"><div><span className="kicker">LE COMPENDIUM</span><h2>Catalogue des effets</h2><p>Choisis une catégorie ou recherche une animation.</p></div><span className="count">{filtered.length} éléments</span></div>
