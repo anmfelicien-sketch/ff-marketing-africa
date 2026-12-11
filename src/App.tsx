@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 type Listing = { id: number; title: string; prime: number; price: number; level: number; description: string; seller: string; country: string; image: string; status: 'Disponible' | 'Vendu' }
 type SearchRequest = { id: number; prime: number; budget: number; country: string; details: string; author: string; contact: string }
@@ -60,21 +60,21 @@ export default function App() {
   ), [listings, primeFilter, maxPrice, search])
 
   const flash = (text: string) => { setNotice(text); window.setTimeout(() => setNotice(''), 3500) }
-  const addListing = (e: React.FormEvent) => {
+  const addListing = (e: FormEvent) => {
     e.preventDefault()
     if (!newTitle.trim() || !newPrice || Number(newPrice) <= 0) return flash('Ajoute un titre et un prix valide.')
     setListings([{ id: Date.now(), title: newTitle, prime: Number(newPrime), price: Number(newPrice), level: Number(newLevel), description: newDescription, seller: sellerName, country, image: '🎮', status: 'Disponible' }, ...listings])
     setNewTitle(''); setNewPrice(''); setNewDescription(''); flash('Ton annonce est publiée sur cet appareil.')
     setTab('market')
   }
-  const addRequest = (e: React.FormEvent) => {
+  const addRequest = (e: FormEvent) => {
     e.preventDefault()
     if (!reqBudget || Number(reqBudget) <= 0) return flash('Indique ton budget maximum.')
     setRequests([{ id: Date.now(), prime: Number(reqPrime), budget: Number(reqBudget), country: reqCountry, details: reqDetails, author: sellerName, contact: reqContact }, ...requests])
     setReqDetails(''); setReqBudget(''); flash('Demande publiée sur cet appareil.')
     setTab('requests')
   }
-  const sendMessage = (e: React.FormEvent) => {
+  const sendMessage = (e: FormEvent) => {
     e.preventDefault()
     if (!messageText.trim()) return
     setMessages([{ id: Date.now(), seller: messageTarget, text: messageText, time: new Date().toLocaleString('fr-FR') }, ...messages])
