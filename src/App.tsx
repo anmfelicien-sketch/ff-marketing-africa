@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from './lib/supabase'
 
 type Listing = { id: number; title: string; prime: number; price: number; level: number; description: string; seller: string; country: string; image: string; status: 'Disponible' | 'Vendu' }
 type SearchRequest = { id: number; prime: number; budget: number; country: string; details: string; author: string; contact: string }
@@ -42,6 +44,46 @@ export default function App() {
   const [messageText, setMessageText] = useState('')
   const [messageTarget, setMessageTarget] = useState('Vendeur')
   const [pushState, setPushState] = useState('Notifications non activées')
+  const [authUser, setAuthUser] = useState<User | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) flash('Impossible de vérifier la session Google.')
+      setAuthUser(data.session?.user ?? null)
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthUser(session?.user ?? null)
+      const displayName = session?.user.user_metadata?.full_name || session?.user.user_metadata?.name
+      if (displayName) setSellerName(current => current === 'FF MARKETING AFRICA' ? String(displayName) : current)
+    })
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  const signInWithGoogle = async () => {
+    if (!supabase) {
+      flash('Connexion Google pas encore configurée : ajoute les variables Supabase dans Vercel.')
+      return
+    }
+    setAuthBusy(true)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin }
+    })
+    if (error) {
+      flash('Connexion Google impossible : ' + error.message)
+      setAuthBusy(false)
+    }
+  }
+
+  const signOut = async () => {
+    if (!supabase) return
+    setAuthBusy(true)
+    const { error } = await supabase.auth.signOut()
+    setAuthBusy(false)
+    flash(error ? 'Erreur lors de la déconnexion.' : 'Tu es déconnecté.')
+  }
 
   useEffect(() => { localStorage.setItem('ffma_listings', JSON.stringify(listings)) }, [listings])
   useEffect(() => { localStorage.setItem('ffma_requests', JSON.stringify(requests)) }, [requests])
@@ -86,7 +128,7 @@ export default function App() {
   return <div className="app-shell">
     <header className="topbar">
       <a className="brand" href="#" onClick={() => setTab('market')}><span className="brand-mark">FF</span><span>FF MARKETING <b>AFRICA</b><small>LA PLACE DE MARCHÉ GAMING</small></span></a>
-      <div className="top-actions"><span className="online-dot">● En ligne</span><button className="outline-btn" onClick={() => flash('La connexion Google nécessite encore la configuration OAuth du projet.')}>Continuer avec Google</button><button className="avatar" onClick={() => setTab('profile')}>👤</button></div>
+      <div className="top-actions"><span className="online-dot">● En ligne</span>{authUser ? <><span className="signed-user">{authUser.user_metadata?.full_name || authUser.email}</span><button className="outline-btn" disabled={authBusy} onClick={signOut}>{authBusy ? 'Patiente...' : 'Déconnexion'}</button></> : <button className="google-btn" disabled={authBusy} onClick={signInWithGoogle}><span className="google-g">G</span>{authBusy ? 'Connexion...' : 'Continuer avec Google'}</button>}<button className="avatar" onClick={() => setTab('profile')}>👤</button></div>
     </header>
     <main>
       <section className="hero">
